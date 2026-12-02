@@ -233,12 +233,16 @@
    "prefer-stable": true,
    "config": {
       "audit": {
-         "ignore": {}
+         "ignore": {
+            "PKSA-w9tt-7782-78jx": "league/flysystem 1.x required by drupal/flysystem 2.x (islandora dependency)",
+            "PKSA-pwh8-d4fr-nywn": "league/flysystem 1.x required by drupal/flysystem 2.x (islandora dependency)"
+         }
       },
       "policy": {
          "advisories": {
             "ignore-id": [
-               "PKSA-w9tt-7782-78jx"
+               "PKSA-w9tt-7782-78jx",
+               "PKSA-pwh8-d4fr-nywn"
             ]
          }
       },
@@ -364,12 +368,6 @@
          "drupal/advanced_search": {
             "advanced_search_issue_96.patch": "https://raw.githubusercontent.com/digitalutsc/islandora-lite-site/refs/heads/2.x/assets/patches/advanced_search_issue_96.patch"
          },
-         "drupal/getjwtonlogin": {
-            "getjwtonlogin_d11.patch": "assets/patches/getjwtonlogin_d11.patch"
-         },
-         "drupal/media_revisions_ui": {
-            "media_revisions_ui_d11.patch": "assets/patches/media_revisions_ui_d11.patch"
-         },
          "drupal/dblog_filter": {
             "dblog_filter_d11.patch": "assets/patches/dblog_filter_d11.patch"
          },
@@ -384,10 +382,7 @@
          }
       },
       "drupal-lenient": {
-         "allowed-list": [
-            "drupal/getjwtonlogin",
-            "drupal/media_revisions_ui"
-         ]
+         "allowed-list": []
       },
       "merge-plugin": {
          "include": [

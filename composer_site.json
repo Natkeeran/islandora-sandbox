@@ -94,8 +94,6 @@
         "drupal/google_analytics": "^4.0",
         "drupal/structure_sync":"^2.0",
         "digitalutsc/advanced_search_tips": "^1.2",
-        "drupal/getjwtonlogin": "2.0.3",
-        "drupal/media_revisions_ui": "2.1.0",
         "drupal/xmlsitemap": "^2.0",
         "drupal/memcache":"^2.8",
         "drupal/recaptcha":"^3.5",
