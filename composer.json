@@ -366,7 +366,8 @@
             "group.patch": "https://raw.githubusercontent.com/digitalutsc/islandora-lite-site/refs/heads/2.x/assets/patches/view_batch_export_issue.patch"
          },
          "drupal/advanced_search": {
-            "advanced_search_issue_96.patch": "https://raw.githubusercontent.com/digitalutsc/islandora-lite-site/refs/heads/2.x/assets/patches/advanced_search_issue_96.patch"
+            "advanced_search_issue_96.patch": "https://raw.githubusercontent.com/digitalutsc/islandora-lite-site/refs/heads/2.x/assets/patches/advanced_search_issue_96.patch",
+            "advanced_search_facets3_ajax.patch": "assets/patches/advanced_search_facets3_ajax.patch"
          },
          "drupal/dblog_filter": {
             "dblog_filter_d11.patch": "assets/patches/dblog_filter_d11.patch"

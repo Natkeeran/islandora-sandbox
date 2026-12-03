@@ -1,0 +1,74 @@
+diff -urN a/advanced_search.services.yml b/advanced_search.services.yml
+--- a/advanced_search.services.yml	2026-11-17 15:23:42
++++ b/advanced_search.services.yml	2026-11-17 15:23:42
+@@ -2,3 +2,6 @@
+   Drupal\advanced_search\EventSubscriber\PostConvertedQueryEventSubscriber:
+     tags:
+       - { name: 'event_subscriber' }
++  Drupal\advanced_search\EventSubscriber\ViewsAjaxFacetsSubscriber:
++    tags:
++      - { name: 'event_subscriber' }
+diff -urN a/src/Controller/AjaxBlocksController.php b/src/Controller/AjaxBlocksController.php
+--- a/src/Controller/AjaxBlocksController.php	2026-11-17 15:23:42
++++ b/src/Controller/AjaxBlocksController.php	2026-11-17 15:23:42
+@@ -156,7 +156,10 @@
+ 
+     $new_request = Request::create($path);
+     $new_request->setSession($request->getSession());
+-    $request_stack = $this->requestStack;
++    // Facets 3 builds facet URLs and active filters from the *main* request
++    // (Facets 2 used the current one), so the request for the link has to be
++    // the only one in the stack, not one pushed on top of this AJAX request.
++    $request_stack = new RequestStack();
+     $processed = $this->pathProcessor->processInbound($new_request->getPathInfo(), $new_request);
+ 
+     $this->currentPath->setPath($processed);
+diff -urN a/src/EventSubscriber/ViewsAjaxFacetsSubscriber.php b/src/EventSubscriber/ViewsAjaxFacetsSubscriber.php
+--- a/src/EventSubscriber/ViewsAjaxFacetsSubscriber.php	1969-12-31 19:00:00
++++ b/src/EventSubscriber/ViewsAjaxFacetsSubscriber.php	2026-11-17 15:23:42
+@@ -0,0 +1,45 @@
++<?php
++
++namespace Drupal\advanced_search\EventSubscriber;
++
++use Symfony\Component\EventDispatcher\EventSubscriberInterface;
++use Symfony\Component\HttpKernel\Event\RequestEvent;
++use Symfony\Component\HttpKernel\KernelEvents;
++
++/**
++ * Lets Facets 3 see the active facets when a view is refreshed with AJAX.
++ *
++ * For an AJAX request, Facets 3 reads the active filters ("f[]") from the
++ * POST body only. Current Drupal core sends the Views AJAX refresh as a GET
++ * request, so the filters in the query string are ignored and the view comes
++ * back unfiltered. Copy the query string into the (empty) body for that
++ * request so both Facets 2 and Facets 3 find the filters.
++ */
++class ViewsAjaxFacetsSubscriber implements EventSubscriberInterface {
++
++  /**
++   * {@inheritdoc}
++   */
++  public static function getSubscribedEvents(): array {
++    // After the router (priority 32), so the route name is known.
++    $events[KernelEvents::REQUEST][] = ['onRequest', 30];
++    return $events;
++  }
++
++  /**
++   * Mirrors the query string into the body of a views AJAX GET request.
++   */
++  public function onRequest(RequestEvent $event): void {
++    $request = $event->getRequest();
++    if (
++      $event->isMainRequest()
++      && $request->attributes->get('_route') === 'views.ajax'
++      && $request->isMethod('GET')
++      && $request->isXmlHttpRequest()
++      && $request->request->count() === 0
++    ) {
++      $request->request->replace($request->query->all());
++    }
++  }
++
++}
