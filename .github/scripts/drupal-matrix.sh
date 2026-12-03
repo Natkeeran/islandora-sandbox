@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
-# Prints the CI matrix as one line of JSON: {"include":[{drupal, php, constraint, experimental, reason}]}.
+# Prints the CI matrix as one line of JSON: {"include":[{drupal, php, constraint, blocking, reason}]}.
 #
 # Same rule as digitalutsc/reusable_workflows' islandora-module-ci.yml:
 #   - majors: every major drupal.org lists in supported_branches
 #   - minors: the MINORS_PER_MAJOR newest minors of each major that have a
 #     stable release and are still supported
-#   - a major with no stable release yet (the next major) gets its newest
-#     branch, non-blocking
-# In addition, a version outside composer.json's own drupal/core-recommended
+# A major with no stable release yet (the next major) is not tested.
+# A version outside composer.json's own drupal/core-recommended
 # constraint is non-blocking: the site only claims to work on what it
 # requires, and the other versions are reported so the distance to them is
 # visible, not enforced. The constraint is read as a caret range (^11.4 =
@@ -36,7 +35,7 @@ site_minor=0
 if [[ $site_min == *.* ]]; then site_minor=${site_min#*.}; fi
 
 if [ -n "$override" ]; then
-  plan=$(jq -r '.[] | "\(.) false"' <<<"$override")
+  plan=$(jq -r '.[]' <<<"$override")
 else
   feed_url=https://updates.drupal.org/release-history/drupal/current
   feed=$(fetch "$feed_url") || fail "Could not download $feed_url"
@@ -47,23 +46,21 @@ else
   releases=$(grep -oE '<version>[0-9]+\.[0-9]+\.[0-9]+[^<]*</version>' <<<"$feed" | sed -E 's:</?version>::g' || true)
   [ -n "$releases" ] || fail "No <version> entries in $feed_url (feed format changed?)"
 
-  # One line per Drupal minor: "<minor> <next major?>"
+  # One Drupal minor per line.
   plan=""
   while read -r major; do
     released=$(grep -E "^${major}\.[0-9]+\.[0-9]+$" <<<"$releases" | cut -d. -f1,2 | sort -uVr || true)
     if [ -n "$released" ]; then
       stable=$(grep -Fx -f <(grep -E "^${major}\." <<<"$supported") <<<"$released" | head -n "$minors_per_major" || true)
       if [ -n "$stable" ]; then
-        plan+=$(awk '{print $0 " false"}' <<<"$stable")$'\n'
+        plan+="$stable"$'\n'
       fi
-    else
-      plan+="$(grep -E "^${major}\." <<<"$supported" | sort -Vr | head -n1) true"$'\n'
     fi
   done < <(cut -d. -f1 <<<"$supported" | sort -un)
 fi
 
 rows=()
-while read -r minor next_major; do
+while read -r minor; do
   [ -n "$minor" ] || continue
   core=https://git.drupalcode.org/project/drupal/-/raw/${minor}.x
   constraint_php=$(fetch "$core/core/composer.json" | jq -r '.require.php // empty') \
@@ -72,20 +69,15 @@ while read -r minor next_major; do
   [ -n "$min_php" ] || fail "No PHP version in require.php ('$constraint_php') of $core/core/composer.json"
   php=$(printf '%s\n' "$default_php" "$min_php" | sort -V | tail -n1)
 
-  # "~12.0.0" only matches stable releases; a major without one needs its
-  # pre-releases allowed.
   constraint="~${minor}.0"
   reason=""
-  if [ "$next_major" = true ]; then
-    constraint="~${minor}.0@dev"
-    reason="next major, no stable release yet"
-  elif [ "${minor%%.*}" != "$site_major" ] || [ "${minor#*.}" -lt "$site_minor" ]; then
+  if [ "${minor%%.*}" != "$site_major" ] || [ "${minor#*.}" -lt "$site_minor" ]; then
     reason="composer.json requires drupal/core-recommended $site_constraint"
   fi
-  experimental=false
-  [ -z "$reason" ] || experimental=true
-  rows+=("$(jq -cn --arg d "$minor" --arg p "$php" --arg c "$constraint" --arg r "$reason" --argjson e "$experimental" \
-    '{drupal:$d, php:$p, constraint:$c, experimental:$e, reason:$r}')")
+  blocking=true
+  [ -z "$reason" ] || blocking=false
+  rows+=("$(jq -cn --arg d "$minor" --arg p "$php" --arg c "$constraint" --arg r "$reason" --argjson b "$blocking" \
+    '{drupal:$d, php:$p, constraint:$c, blocking:$b, reason:$r}')")
 done <<<"$plan"
 
 [ "${#rows[@]}" -gt 0 ] || fail "Computed an empty Drupal matrix"

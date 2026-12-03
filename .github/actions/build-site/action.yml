@@ -1,0 +1,98 @@
+name: Build and install the site
+description: >-
+  Builds the site from composer.json + composer_site.json for one Drupal core
+  release (no lock file, all patches), installs it from config/sync and
+  requests a page. The calling job provides MariaDB on 127.0.0.1:3306
+  (database, user and password "drupal").
+
+inputs:
+  drupal:
+    description: Drupal minor, for the step names (e.g. 11.4)
+    required: true
+  constraint:
+    description: Composer constraint for drupal/core-recommended (e.g. ~11.4.0)
+    required: true
+  php:
+    description: PHP version (e.g. 8.4)
+    required: true
+  github-token:
+    description: Token for Composer's GitHub API requests
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: Set up PHP ${{ inputs.php }}
+      uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
+      with:
+        php-version: ${{ inputs.php }}
+        # imagick: required by drupal/media_thumbnails_pdf; without it the
+        # composer_site.json packages are silently left out (see "Check
+        # merged packages").
+        extensions: gd, imagick, pdo_mysql, zip, intl
+        tools: composer:v2
+        coverage: none
+      env:
+        # The project has ~30 GitHub repositories; unauthenticated requests
+        # run into the API rate limit.
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+
+    # A local run with act (https://github.com/nektos/act) has no GitHub
+    # token, so Composer reads the repositories with git instead of the
+    # rate-limited API.
+    - name: Composer without a GitHub token (act)
+      if: ${{ env.ACT }}
+      shell: bash
+      run: |
+        composer config --global --unset github-oauth.github.com
+        composer config --global use-github-api false
+
+    - name: Validate composer.json
+      shell: bash
+      run: composer validate --no-check-publish
+
+    - name: Require Drupal ${{ inputs.drupal }}
+      shell: bash
+      env:
+        CONSTRAINT: ${{ inputs.constraint }}
+      run: composer require --no-update "drupal/core-recommended:$CONSTRAINT" "drupal/core-composer-scaffold:$CONSTRAINT"
+
+    - name: Build (composer update, patches)
+      shell: bash
+      run: composer update --no-progress
+
+    - name: Check merged packages
+      shell: bash
+      run: |
+        php .github/scripts/check-merged-packages.php
+        composer show drupal/core | grep -E '^versions'
+
+    - name: Install the site from config/sync
+      shell: bash
+      run: |
+        vendor/bin/drush site:install minimal --existing-config --db-url="$DB_URL" --uri="$SITE_URL" --yes
+        vendor/bin/drush status --fields=drupal-version,php-version,db-driver,bootstrap,theme
+        test "$(vendor/bin/drush status --field=bootstrap)" = Successful
+
+    - name: Request a page
+      shell: bash
+      run: |
+        vendor/bin/drush runserver "$SITE_URL" >/tmp/runserver.log 2>&1 &
+        for path in /user/login /; do
+          code=$(curl -s -o /tmp/page.html -w '%{http_code}' --retry 15 --retry-delay 2 --retry-connrefused "$SITE_URL$path")
+          echo "GET $path -> $code"
+          if [ "$code" != 200 ]; then
+            head -c 2000 /tmp/page.html; echo
+            vendor/bin/drush watchdog:show --count=20 --severity-min=Warning || true
+            exit 1
+          fi
+        done
+        # A logged PHP error fails the job even when the pages returned 200.
+        # Other errors are expected here (no Solr, no mail transport).
+        errors=$(vendor/bin/drush watchdog:show --count=100 --severity-min=Error --format=json)
+        php_errors=$(jq '[.[] | select(.type == "php")]' <<<"${errors:-[]}")
+        if [ "$(jq 'length' <<<"$php_errors")" != 0 ]; then
+          jq -r '.[] | "::error title=PHP error logged::\(.message)"' <<<"$php_errors"
+          exit 1
+        fi
