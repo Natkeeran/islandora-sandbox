@@ -141,3 +141,21 @@ To prevent this you can add this code to specify the PHP version you want to use
     "platform": {"php": "5.5.9"}
 },
 ```
+
+## Continuous integration
+
+`.github/workflows/ci.yml` builds the site without a lock file (`composer update`, all patches), checks that every
+`composer_site.json` package was locked, installs the site from `config/sync` on MariaDB and requests `/user/login`
+and `/`. It runs once per Drupal version, and the versions are computed on every run
+(`.github/scripts/drupal-matrix.sh`): the 2 newest supported minors of every supported Drupal major, plus the next
+major before its first stable release.
+
+A version inside the `drupal/core-recommended` constraint of `composer.json` is blocking. The others are built and
+reported as a warning. Require the `Result` check in branch protection, not the per-version jobs.
+
+Run one version locally with [act](https://github.com/nektos/act) (the service publishes port 3306, so one at a time):
+
+```bash
+act workflow_dispatch -W .github/workflows/ci.yml --rm \
+  -P ubuntu-24.04=catthehacker/ubuntu:act-24.04 --matrix drupal:11.4
+```

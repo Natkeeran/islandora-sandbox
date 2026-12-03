@@ -1,0 +1,218 @@
+name: CI
+
+# Builds the site from composer.json + composer_site.json (no lock file, as a
+# fresh clone does) against several Drupal core releases, applies every patch,
+# installs the site from config/sync and requests a page.
+#
+# The Drupal versions are computed on every run (.github/scripts/drupal-matrix.sh),
+# so a new Drupal release needs no edit here:
+#   - the 2 newest supported minors of every supported Drupal major
+#   - the next major, before its first stable release
+# Jobs for versions inside composer.json's own drupal/core-recommended
+# constraint are blocking. The others are reported as a warning and do not
+# fail the run.
+
+on:
+  push:
+    branches: [drupal-11]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      drupal_versions:
+        description: 'Override: JSON array of Drupal minors, e.g. ["11.4"]. Empty = computed from drupal.org'
+        required: false
+        default: ''
+  # A new Drupal release is tested without waiting for a commit. GitHub only
+  # runs schedules from the default branch.
+  schedule:
+    - cron: '17 6 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  matrix:
+    name: Drupal matrix
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.compute.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
+
+      - name: Compute Drupal matrix
+        id: compute
+        env:
+          DRUPAL_VERSIONS: ${{ inputs.drupal_versions }}
+        run: |
+          matrix=$(.github/scripts/drupal-matrix.sh)
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          {
+            echo "| Drupal | PHP | Blocking |"
+            echo "| --- | --- | --- |"
+            jq -r '.include[] | "| \(.drupal) | \(.php) | \(if .experimental then "no (\(.reason))" else "yes" end) |"' <<<"$matrix"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+  build:
+    needs: matrix
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.matrix.outputs.matrix) }}
+
+    name: Drupal ${{ matrix.drupal }} | PHP ${{ matrix.php }}${{ matrix.experimental && ' (non-blocking)' || '' }}
+
+    services:
+      db:
+        image: mariadb:11
+        env:
+          MARIADB_DATABASE: drupal
+          MARIADB_USER: drupal
+          MARIADB_PASSWORD: drupal
+          MARIADB_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+
+    env:
+      DB_URL: mysql://drupal:drupal@127.0.0.1:3306/drupal
+      SITE_URL: http://127.0.0.1:8080
+      COMPOSER_NO_INTERACTION: 1
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
+
+      - name: Set up PHP ${{ matrix.php }}
+        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
+        with:
+          php-version: ${{ matrix.php }}
+          # imagick: required by drupal/media_thumbnails_pdf; without it the
+          # composer_site.json packages are silently left out (see "Check
+          # merged packages").
+          extensions: gd, imagick, pdo_mysql, zip, intl
+          tools: composer:v2
+          coverage: none
+        env:
+          # The project has ~30 GitHub repositories; unauthenticated requests
+          # run into the API rate limit.
+          GITHUB_TOKEN: ${{ github.token }}
+
+      # A local run with act (https://github.com/nektos/act) has no GitHub
+      # token, so Composer reads the repositories with git instead of the
+      # rate-limited API.
+      - name: Composer without a GitHub token (act)
+        if: ${{ env.ACT }}
+        run: |
+          composer config --global --unset github-oauth.github.com
+          composer config --global use-github-api false
+
+      - name: Validate composer.json
+        run: composer validate --no-check-publish
+
+      # Every step from here to "Request a page" may fail on a non-blocking
+      # Drupal version without failing the job; "Result" reports it.
+      - name: Require Drupal ${{ matrix.drupal }}
+        id: require
+        continue-on-error: ${{ matrix.experimental }}
+        env:
+          CONSTRAINT: ${{ matrix.constraint }}
+          NEXT_MAJOR: ${{ endsWith(matrix.constraint, '@dev') }}
+        run: |
+          packages=("drupal/core-recommended:$CONSTRAINT" "drupal/core-composer-scaffold:$CONSTRAINT")
+          # core-recommended pins drupal/core to the same pre-release, which
+          # needs its own stability flag.
+          if [ "$NEXT_MAJOR" = true ]; then packages+=("drupal/core:$CONSTRAINT"); fi
+          composer require --no-update "${packages[@]}"
+
+      - name: Build (composer update, patches)
+        id: build
+        if: ${{ steps.require.outcome == 'success' }}
+        continue-on-error: ${{ matrix.experimental }}
+        run: composer update --no-progress
+
+      - name: Check merged packages
+        id: merged
+        if: ${{ steps.build.outcome == 'success' }}
+        continue-on-error: ${{ matrix.experimental }}
+        run: |
+          php .github/scripts/check-merged-packages.php
+          composer show drupal/core | grep -E '^versions'
+
+      - name: Install the site from config/sync
+        id: install
+        if: ${{ steps.merged.outcome == 'success' }}
+        continue-on-error: ${{ matrix.experimental }}
+        run: |
+          vendor/bin/drush site:install minimal --existing-config --db-url="$DB_URL" --uri="$SITE_URL" --yes
+          vendor/bin/drush status --fields=drupal-version,php-version,db-driver,bootstrap,theme
+          test "$(vendor/bin/drush status --field=bootstrap)" = Successful
+
+      - name: Request a page
+        id: page
+        if: ${{ steps.install.outcome == 'success' }}
+        continue-on-error: ${{ matrix.experimental }}
+        run: |
+          vendor/bin/drush runserver "$SITE_URL" >/tmp/runserver.log 2>&1 &
+          for path in /user/login /; do
+            code=$(curl -s -o /tmp/page.html -w '%{http_code}' --retry 15 --retry-delay 2 --retry-connrefused "$SITE_URL$path")
+            echo "GET $path -> $code"
+            if [ "$code" != 200 ]; then
+              head -c 2000 /tmp/page.html; echo
+              vendor/bin/drush watchdog:show --count=20 --severity-min=Warning || true
+              exit 1
+            fi
+          done
+          # A logged PHP error fails the job even when the pages returned 200.
+          # Other errors are expected here (no Solr, no mail transport).
+          errors=$(vendor/bin/drush watchdog:show --count=100 --severity-min=Error --format=json)
+          php_errors=$(jq '[.[] | select(.type == "php")]' <<<"${errors:-[]}")
+          if [ "$(jq 'length' <<<"$php_errors")" != 0 ]; then
+            jq -r '.[] | "::error title=PHP error logged::\(.message)"' <<<"$php_errors"
+            exit 1
+          fi
+
+      - name: Result
+        if: ${{ always() && matrix.experimental }}
+        env:
+          OUTCOMES: "require=${{ steps.require.outcome }} build=${{ steps.build.outcome }} merged=${{ steps.merged.outcome }} install=${{ steps.install.outcome }} page=${{ steps.page.outcome }}"
+        run: |
+          failed=$(tr ' ' '\n' <<<"$OUTCOMES" | grep '=failure' | cut -d= -f1 | head -n1 || true)
+          if [ -n "$failed" ]; then
+            msg="Drupal ${{ matrix.drupal }} (${{ matrix.reason }}): failed at step '$failed' (non-blocking)."
+          else
+            msg="Drupal ${{ matrix.drupal }} (${{ matrix.reason }}): passed."
+          fi
+          echo "::warning title=Non-blocking Drupal version::$msg"
+          echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+
+  # One check with a fixed name. Require this one in branch protection rather
+  # than the matrix jobs, whose names change with every Drupal minor.
+  result:
+    name: Result
+    needs: [matrix, build]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: All blocking jobs passed
+        env:
+          MATRIX_RESULT: ${{ needs.matrix.result }}
+          BUILD_RESULT: ${{ needs.build.result }}
+        run: |
+          echo "matrix: $MATRIX_RESULT, build: $BUILD_RESULT"
+          if [ "$MATRIX_RESULT" != success ]; then
+            echo "::error::The Drupal matrix could not be computed ($MATRIX_RESULT), so nothing was built. See the matrix job."
+            exit 1
+          fi
+          # "skipped" or "cancelled" also fails: a blocking job that didn't run isn't a pass.
+          if [ "$BUILD_RESULT" != success ]; then
+            echo "::error::A blocking build did not pass ($BUILD_RESULT)."
+            exit 1
+          fi
