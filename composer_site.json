@@ -152,6 +152,8 @@
         "digitalutsc/selective_revisions":"dev-main",
         "digitalutsc/media_file_relocate":"dev-main",
         "digitalutsc/drupal_hero_banner": "^1.0",
-        "drupal/auditfiles":"^4.2"
+        "drupal/auditfiles":"^4.2",
+        "drupal/tfa_email_otp": "^1.1",
+        "drupal/real_aes": "^2.0"
     }
 }
