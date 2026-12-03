@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Prints the CI matrix as one line of JSON: {"include":[{drupal, php, constraint, blocking, reason}]}.
 #
-# Same rule as digitalutsc/reusable_workflows' islandora-module-ci.yml:
-#   - majors: every major drupal.org lists in supported_branches
-#   - minors: the MINORS_PER_MAJOR newest minors of each major that have a
+# Versions tested:
+#   - major: the one composer.json requires in drupal/core-recommended (this
+#     branch is built for a single Drupal major)
+#   - minors: the MINORS_PER_MAJOR newest minors of that major that have a
 #     stable release and are still supported
-# A major with no stable release yet (the next major) is not tested.
 # A version outside composer.json's own drupal/core-recommended
 # constraint is non-blocking: the site only claims to work on what it
 # requires, and the other versions are reported so the distance to them is
@@ -56,7 +56,7 @@ else
         plan+="$stable"$'\n'
       fi
     fi
-  done < <(cut -d. -f1 <<<"$supported" | sort -un)
+  done <<<"$site_major"
 fi
 
 rows=()

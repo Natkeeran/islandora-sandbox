@@ -7,7 +7,7 @@ name: CI
 #
 # The Drupal versions are computed on every run (.github/scripts/drupal-matrix.sh),
 # so a new Drupal release needs no edit here: the 2 newest supported minors of
-# every supported Drupal major that has a stable release.
+# the Drupal major composer.json requires.
 #
 # Versions inside composer.json's own drupal/core-recommended constraint are
 # blocking ("build"). The others ("compare") show their real outcome, so a
