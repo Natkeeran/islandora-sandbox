@@ -148,13 +148,12 @@ To prevent this you can add this code to specify the PHP version you want to use
 `composer_site.json` package was locked, installs the site from `config/sync` on MariaDB and requests `/user/login`
 and `/`. It runs once per Drupal version, and the versions are computed on every run
 (`.github/scripts/drupal-matrix.sh`): the 2 newest supported minors of the Drupal major that
-`composer.json` requires (11.3 and 11.4 today).
+`composer.json` requires, without the minors below the one it requires (`^11.4`: only 11.4 today, 11.4 and 11.5 once
+11.5 is released).
 
-A version inside the `drupal/core-recommended` constraint of `composer.json` is blocking. The others are built too and
-show their real outcome (a failed one is red), but they do not fail the run. Require the `Result` check in branch protection, not the per-version jobs.
+Require the `Result` check in branch protection, not the per-version jobs.
 
-Run one version locally with [act](https://github.com/nektos/act) (the service publishes port 3306, so one at a time;
-for a non-blocking version `Result` fails locally, because the filter leaves out the blocking build):
+Run one version locally with [act](https://github.com/nektos/act) (the service publishes port 3306, so one at a time):
 
 ```bash
 act workflow_dispatch -W .github/workflows/ci.yml --rm \
