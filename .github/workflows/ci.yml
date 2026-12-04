@@ -1,0 +1,116 @@
+name: CI
+
+# Builds the site from composer.json + composer_site.json (no lock file, as a
+# fresh clone does) against several Drupal core releases, applies every patch,
+# installs the site from config/sync and requests a page
+# (.github/actions/build-site).
+#
+# The Drupal versions are computed on every run (.github/scripts/drupal-matrix.sh),
+# so a new Drupal release needs no edit here: the 2 newest supported minors of
+# the Drupal major composer.json requires, without the ones below the minor
+# it requires (the site cannot be installed on those).
+
+on:
+  push:
+    branches: [drupal-11]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      drupal_versions:
+        description: 'Override: JSON array of Drupal minors, e.g. ["11.4"]. Empty = computed from drupal.org'
+        required: false
+        default: ''
+  # A new Drupal release is tested without waiting for a commit. GitHub only
+  # runs schedules from the default branch.
+  schedule:
+    - cron: '17 6 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DB_URL: mysql://drupal:drupal@127.0.0.1:3306/drupal
+  SITE_URL: http://127.0.0.1:8080
+  COMPOSER_NO_INTERACTION: 1
+
+jobs:
+  matrix:
+    name: Drupal matrix
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.compute.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
+
+      - name: Compute Drupal matrix
+        id: compute
+        env:
+          DRUPAL_VERSIONS: ${{ inputs.drupal_versions }}
+        run: |
+          matrix=$(.github/scripts/drupal-matrix.sh)
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          {
+            echo "| Drupal | PHP |"
+            echo "| --- | --- |"
+            jq -r '.include[] | "| \(.drupal) | \(.php) |"' <<<"$matrix"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+  build:
+    needs: matrix
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.matrix.outputs.matrix) }}
+    name: Drupal ${{ matrix.drupal }} | PHP ${{ matrix.php }}
+    services:
+      db:
+        image: mariadb:11
+        env:
+          MARIADB_DATABASE: drupal
+          MARIADB_USER: drupal
+          MARIADB_PASSWORD: drupal
+          MARIADB_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
+      - uses: ./.github/actions/build-site
+        with:
+          drupal: ${{ matrix.drupal }}
+          constraint: ${{ matrix.constraint }}
+          php: ${{ matrix.php }}
+          github-token: ${{ github.token }}
+
+  # One check with a fixed name. Require this one in branch protection rather
+  # than the matrix jobs, whose names change with every Drupal minor.
+  result:
+    name: Result
+    needs: [matrix, build]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: All builds passed
+        env:
+          MATRIX_RESULT: ${{ needs.matrix.result }}
+          BUILD_RESULT: ${{ needs.build.result }}
+        run: |
+          echo "matrix: $MATRIX_RESULT, build: $BUILD_RESULT"
+          if [ "$MATRIX_RESULT" != success ]; then
+            echo "::error::The Drupal matrix could not be computed ($MATRIX_RESULT), so nothing was built. See the matrix job."
+            exit 1
+          fi
+          # "skipped" or "cancelled" also fails: a build that didn't run isn't a pass.
+          if [ "$BUILD_RESULT" != success ]; then
+            echo "::error::A build did not pass ($BUILD_RESULT)."
+            exit 1
+          fi

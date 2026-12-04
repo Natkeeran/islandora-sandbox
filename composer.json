@@ -1,7 +1,7 @@
 {
    "name": "islandora/islandora-sandbox",
    "description": "Project template for Drupal 8 projects with composer",
-   "version": "2.2.4",
+   "version": "3.0.0",
    "type": "project",
    "license": "GPL-2.0-or-later",
    "authors": [
@@ -65,6 +65,18 @@
          }
       },      
       {
+         "type": "package",
+         "package": {
+            "name": "library/bootstrap",
+            "version": "5.3.8",
+            "type": "drupal-library",
+            "dist": {
+               "url": "https://github.com/twbs/bootstrap/archive/refs/tags/v5.3.8.zip",
+               "type": "zip"
+            }
+         }
+      },
+      {
          "type": "vcs",
          "url": "https://github.com/digitalutsc/islandora_iiif"
       },       
@@ -118,96 +130,100 @@
       }
    ],
    "require": {
-      "php": "^7.4 || ^8",
+      "php": ">=8.3",
       "born-digital/islandora_iiif_hocr": "2.0.7",
       "composer/installers": "^2.0",
       "cweagans/composer-patches": "^1.9@dev",
       "digitalutsc/group_solr": "^1.0",
       "digitalutsc/islandora_group": "^2.0",
+      "digitalutsc/media_fits": "^1.0",
       "digitalutsc/private_files_adapter": "^1.0",
-      "discoverygarden/dgi_fixity": "^1.3",
-      "discoverygarden/islandora_hocr": "v1.4.1",
-      "drupal/ableplayer": "3.4.2",
-      "drupal/admin_toolbar": "^3.1",
-      "drupal/advanced_search": "2.4.2",
-      "drupal/advancedqueue": "^1.0@RC",
+      "discoverygarden/dgi_fixity": "^1.4.6",
+      "discoverygarden/islandora_hocr": "v1.4.3",
+      "drupal/ableplayer": "3.4.3",
+      "drupal/admin_toolbar": "^3.6",
+      "drupal/advanced_search": "2.4.5",
+      "drupal/advancedqueue": "^1.7",
       "drupal/advancedqueue_runner": "^2.0",
       "drupal/archive_list_contents": "^2.0",
-      "drupal/asset_injector": "^2.19",
-      "drupal/better_social_sharing_buttons": "4.1.0",
-      "drupal/citation_select": "^2.0",
+      "drupal/asset_injector": "^2.21",
+      "drupal/better_social_sharing_buttons": "5.0.0",
+      "drupal/citation_select": "^2.1",
       "drupal/config_update": "^2.0@alpha",
       "drupal/context": "^5@RC",
       "drupal/context_ui": "^5@RC",
-      "drupal/controlled_access_terms": "^2",
-      "drupal/core-composer-scaffold": "^10.2",
-      "drupal/core-recommended": "^10.6",
-      "drupal/csvfile_formatter": "^1.0",
-      "drupal/devel": "^5.4",
-      "drupal/facets": "2.0.10",
+      "drupal/controlled_access_terms": "^2.6",
+      "drupal/core-composer-scaffold": "^11.4",
+      "drupal/core-recommended": "^11.4",
+      "drupal/csvfile_formatter": "1.0.26",
+      "drupal/devel": "^5.5",
+      "drupal/facets": "3.0.7 as 2.0.99",
       "drupal/field_group": "^4.0",
-      "drupal/field_permissions": "^1.2",
-      "drupal/filemime": "^1.11",
-      "drupal/filter_perms": "^2.0",
-      "drupal/fontawesome": "^2.26",
+      "drupal/field_permissions": "^1.5",
+      "drupal/filemime": "^2.0",
+      "drupal/fontawesome": "^3.0",
       "drupal/fullcalendar_solr": "^1.0",
-      "drupal/geolocation": "^3.12",
-      "drupal/islandora_mirador": "^2.4.0",
-      "drupal/json_field": "^1.3",
+      "drupal/geolocation": "^3.15",
+      "drupal/group": "3.3.5",
+      "drupal/hal": "^2.0",
+      "drupal/imagemagick": "^5.0",
+      "drupal/islandora_mirador": "^3.0",
+      "drupal/json_field": "^1.7",
       "drupal/json_field_processor": "1.0.x-dev@dev",
       "drupal/jsonld": "^3.0",
-      "drupal/jwt": "^2.0",
+      "drupal/jwt": "^2.4",
       "drupal/media_file_delete": "^1.3",
       "drupal/media_library_edit": "^3.0",
       "drupal/media_thumbnails": "2.0",
       "drupal/media_thumbnails_jp2": "^1.0",
       "drupal/media_thumbnails_pdf": "^2.0",
       "drupal/media_thumbnails_tiff": "^1.0",
-      "drupal/media_thumbnails_video": "^2.0",
+      "drupal/media_thumbnails_video": "2.0.2",
       "drupal/migrate_plus": "^6.0",
-      "drupal/migrate_source_csv": "^3.5",
+      "drupal/migrate_source_csv": "^3.8",
       "drupal/openseadragon": "^3.0",
-      "drupal/pathauto": "^1.12",
-      "drupal/pdf": "^1.2",
+      "drupal/pathauto": "^1.15",
+      "drupal/pdf": "^1.3",
+      "drupal/rdf": "^3.0@beta",
       "drupal/replaywebpage": "^1.0",
-      "drupal/rest_oai_pmh": "^2.2",
-      "drupal/restui": "^1.21",
+      "drupal/rest_oai_pmh": "^2.3",
+      "drupal/restui": "^1.22",
       "drupal/search_api_location": "^1.0@alpha",
-      "drupal/search_api_solr": "^4.3",
+      "drupal/search_api_solr": "^4.4",
       "drupal/taxonomy_manager": "^2.0",
       "drupal/term_condition": "^2.0",
       "drupal/triplestore_indexer": "^2.1",
       "drupal/views_bulk_edit": "^3.0",
       "drupal/views_bulk_operations": "^4.4",
-      "drupal/views_data_export": "^1.9",
+      "drupal/views_data_export": "^1.10",
       "drupal/views_field_view": "^1.0",
-      "drupal/views_flipped_table": "2.0.3",
-      "drupal/views_timelinejs": "^4.0",
-      "drush/drush": "^12",
+      "drupal/views_flipped_table": "3.0.0",
+      "drupal/views_timelinejs": "^4.2",
+      "drush/drush": "^13",
       "islandora/islandora_iiif": "^1.0",
       "islandora/views_nested_details": "^1.1",
       "islandora_lite/ableplayer_extend": "^1.0",
-      "islandora_lite/facets_year_range": "1.0.1",
+      "islandora_lite/facets_year_range": "1.0.4",
       "islandora_lite/islandora_breadcrumbs": "^1.0",
+      "islandora_lite/islandora_iiif_hocr_extend": "^1.0",
       "islandora_lite/islandora_object_thumbnail": "^1.0",
       "islandora_lite/islandora_search_processor": "^1.0",
       "islandora_lite/islandora_site_name": "^1.1",
       "islandora_lite/termwithuri_condition": "^1.0",
+      "library/bootstrap": "5.3.8",
+      "library/jsoneditor": "6.0.0",
       "library/masonry": "3.3.2",
       "library/pdf.js": "2.10.377",
       "library/timeline3": "3.8.18",
-      "library/jsoneditor": "6.0.0",
-      "mjordan/islandora_workbench_integration": "1.2.0",
-      "vlucas/phpdotenv": "^2.4",        
+      "mglaman/composer-drupal-lenient": "^2.0",
+      "mjordan/islandora_workbench_integration": "1.2.1",
+      "vlucas/phpdotenv": "^2.4",
+      "webflo/drupal-finder": "^1.3",
       "wikimedia/composer-merge-plugin": "^2.0",
-      "zaporylie/composer-drupal-optimizations": "^1.2",
-      "digitalutsc/media_fits": "^1.0",      
-      "drupal/imagemagick": "^4.0",
-      "islandora_lite/islandora_iiif_hocr_extend": "^1.0", 
-      "drupal/group" :"3.3.5"
+      "zaporylie/composer-drupal-optimizations": "^1.2"
    },
    "require-dev": {
-      "phpunit/phpunit": "^9.6"
+      "phpunit/phpunit": "^11"
    },
    "conflict": {
       "drupal/drupal": "*",
@@ -217,7 +233,18 @@
    "prefer-stable": true,
    "config": {
       "audit": {
-         "ignore": {}
+         "ignore": {
+            "PKSA-w9tt-7782-78jx": "league/flysystem 1.x required by drupal/flysystem 2.x (islandora dependency)",
+            "PKSA-pwh8-d4fr-nywn": "league/flysystem 1.x required by drupal/flysystem 2.x (islandora dependency)"
+         }
+      },
+      "policy": {
+         "advisories": {
+            "ignore-id": [
+               "PKSA-w9tt-7782-78jx",
+               "PKSA-pwh8-d4fr-nywn"
+            ]
+         }
       },
       "discard-changes": true,
       "sort-packages": true,
@@ -231,7 +258,10 @@
          "drupal/console-extend-plugin": true,
          "zaporylie/composer-drupal-optimizations": true,
          "wikimedia/composer-merge-plugin": true,
-         "dealerdirect/phpcodesniffer-composer-installer": true
+         "dealerdirect/phpcodesniffer-composer-installer": true,
+         "php-http/discovery": true,
+         "symfony/runtime": true,
+         "mglaman/composer-drupal-lenient": true
       }
    },
    "autoload": {
@@ -305,7 +335,7 @@
       "enable-patching": true,
       "patches": {
          "mjordan/islandora_workbench_integration": {
-            "workbench_integration.patch": "https://raw.githubusercontent.com/digitalutsc/islandora-lite-site/refs/heads/2.x/assets/patches/workbench_integration.patch"
+            "workbench_integration.patch": "assets/patches/workbench_integration_d11.patch"
          },
          "drupal/views_flipped_table": {
             "accessibility_views_flipped_table_convert_to_layout_table.patch": "https://raw.githubusercontent.com/digitalutsc/islandora-lite-site/refs/heads/2.x/assets/patches/accessibility_views_flipped_table_convert_to_layout_table.patch"
@@ -314,16 +344,20 @@
             "ableplayer_fixentitydisplayissue.patch": "https://raw.githubusercontent.com/digitalutsc/islandora-lite-site/refs/heads/2.x/assets/patches/ableplayer_fixentitydisplayissue.patch"
          },
          "drupal/better_social_sharing_buttons":{
-           "custom_link.patch": "https://raw.githubusercontent.com/digitalutsc/islandora-lite-site/refs/heads/2.x/assets/patches/better_social_sharing.patch"
+           "custom_link.patch": "assets/patches/better_social_sharing_d11.patch"
          },
          "discoverygarden/islandora_hocr": {
-            "islandora_hocr_lite_1.patch": "https://raw.githubusercontent.com/digitalutsc/islandora-lite-site/refs/heads/2.x/assets/patches/islandora_hocr_lite.patch"
+            "islandora_hocr_lite_1.patch": "https://raw.githubusercontent.com/digitalutsc/islandora-lite-site/refs/heads/2.x/assets/patches/islandora_hocr_lite.patch",
+            "islandora_hocr_solr_configs.patch": "assets/patches/islandora_hocr_solr_configs.patch"
          },
          "born-digital/islandora_iiif_hocr": {
-            "islandora_iiif_hocr_lite.patch": "https://raw.githubusercontent.com/digitalutsc/islandora-lite-site/refs/heads/2.x/assets/patches/islandora_iiif_hocr_lite.patch"
+            "islandora_iiif_hocr_d11.patch": "assets/patches/islandora_iiif_hocr_d11.patch"
          },
          "drupal/islandora_mirador": {
             "islandora_mirador_lite.patch": "https://raw.githubusercontent.com/digitalutsc/islandora-lite-site/refs/heads/2.x/assets/patches/islandora_mirador_lite.patch"
+         },
+         "drupal/media_thumbnails_video": {
+            "media_thumbnails_video_d11.patch": "assets/patches/media_thumbnails_video_d11.patch"
          },
          "drupal/media_thumbnails": {
             "media_thumbnail.patch": "https://raw.githubusercontent.com/digitalutsc/islandora-lite-site/refs/heads/2.x/assets/patches/media_thumbnails_march_17_2025.patch"
@@ -332,11 +366,24 @@
             "group.patch": "https://raw.githubusercontent.com/digitalutsc/islandora-lite-site/refs/heads/2.x/assets/patches/view_batch_export_issue.patch"
          },
          "drupal/advanced_search": {
-            "advanced_search_issue_96.patch": "https://raw.githubusercontent.com/digitalutsc/islandora-lite-site/refs/heads/2.x/assets/patches/advanced_search_issue_96.patch"
+            "advanced_search_issue_96.patch": "https://raw.githubusercontent.com/digitalutsc/islandora-lite-site/refs/heads/2.x/assets/patches/advanced_search_issue_96.patch",
+            "advanced_search_facets3_ajax.patch": "assets/patches/advanced_search_facets3_ajax.patch"
+         },
+         "drupal/dblog_filter": {
+            "dblog_filter_d11.patch": "assets/patches/dblog_filter_d11.patch"
+         },
+         "drupal/groupmedia": {
+            "groupmedia_help_readme.patch": "assets/patches/groupmedia_help_readme.patch"
+         },
+         "drupal/csvfile_formatter": {
+            "csvfile_formatter_settings_form.patch": "assets/patches/csvfile_formatter_settings_form.patch"
          },
          "drupal/controlled_access_terms": {
             "controlled_access_term_reversed_typerelation.patch": "https://raw.githubusercontent.com/digitalutsc/dsu_sites_config/refs/heads/main/all/patches/controlled_access_term_reversed_typerelation.patch"
          }
+      },
+      "drupal-lenient": {
+         "allowed-list": []
       },
       "merge-plugin": {
          "include": [
