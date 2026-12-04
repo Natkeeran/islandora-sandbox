@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
-# Prints the CI matrix as one line of JSON: {"include":[{drupal, php, constraint, blocking, reason}]}.
+# Prints the CI matrix as one line of JSON: {"include":[{drupal, php, constraint}]}.
 #
 # Versions tested:
 #   - major: the one composer.json requires in drupal/core-recommended (this
 #     branch is built for a single Drupal major)
 #   - minors: the MINORS_PER_MAJOR newest minors of that major that have a
 #     stable release and are still supported
-# A version outside composer.json's own drupal/core-recommended
-# constraint is non-blocking: the site only claims to work on what it
-# requires, and the other versions are reported so the distance to them is
-# visible, not enforced. The constraint is read as a caret range (^11.4 =
-# 11.4 and later 11.x), which is what this project uses.
+#   - of those, only the ones inside composer.json's own
+#     drupal/core-recommended constraint: the site cannot be installed on an
+#     older minor, so building one only produces a job that always fails.
+#     The constraint is read as a caret range (^11.4 = 11.4 and later 11.x),
+#     which is what this project uses.
+# DRUPAL_VERSIONS is built as given, without that filter.
 #
 # PHP: DEFAULT_PHP (what the deployed image runs), raised to the minor's own
 # minimum when that is higher.
@@ -51,7 +52,8 @@ else
   while read -r major; do
     released=$(grep -E "^${major}\.[0-9]+\.[0-9]+$" <<<"$releases" | cut -d. -f1,2 | sort -uVr || true)
     if [ -n "$released" ]; then
-      stable=$(grep -Fx -f <(grep -E "^${major}\." <<<"$supported") <<<"$released" | head -n "$minors_per_major" || true)
+      stable=$(grep -Fx -f <(grep -E "^${major}\." <<<"$supported") <<<"$released" | head -n "$minors_per_major" \
+        | awk -F. -v min="$site_minor" '$2 >= min' || true)
       if [ -n "$stable" ]; then
         plan+="$stable"$'\n'
       fi
@@ -70,15 +72,8 @@ while read -r minor; do
   php=$(printf '%s\n' "$default_php" "$min_php" | sort -V | tail -n1)
 
   constraint="~${minor}.0"
-  reason=""
-  if [ "${minor%%.*}" != "$site_major" ] || [ "${minor#*.}" -lt "$site_minor" ]; then
-    reason="composer.json requires drupal/core-recommended $site_constraint"
-  fi
-  blocking=true
-  [ -z "$reason" ] || blocking=false
-  rows+=("$(jq -cn --arg d "$minor" --arg p "$php" --arg c "$constraint" --arg r "$reason" --argjson b "$blocking" \
-    '{drupal:$d, php:$p, constraint:$c, blocking:$b, reason:$r}')")
+  rows+=("$(jq -cn --arg d "$minor" --arg p "$php" --arg c "$constraint" '{drupal:$d, php:$p, constraint:$c}')")
 done <<<"$plan"
 
-[ "${#rows[@]}" -gt 0 ] || fail "Computed an empty Drupal matrix"
+[ "${#rows[@]}" -gt 0 ] || fail "No supported stable Drupal release satisfies drupal/core-recommended $site_constraint of $composer_json"
 printf '%s\n' "${rows[@]}" | jq -sc '{include: sort_by(.drupal | split(".") | map(tonumber))}'

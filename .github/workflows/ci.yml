@@ -7,11 +7,8 @@ name: CI
 #
 # The Drupal versions are computed on every run (.github/scripts/drupal-matrix.sh),
 # so a new Drupal release needs no edit here: the 2 newest supported minors of
-# the Drupal major composer.json requires.
-#
-# Versions inside composer.json's own drupal/core-recommended constraint are
-# blocking ("build"). The others ("compare") show their real outcome, so a
-# failed one is red, but they do not fail the run or the "Result" check.
+# the Drupal major composer.json requires, without the ones below the minor
+# it requires (the site cannot be installed on those).
 
 on:
   push:
@@ -46,9 +43,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
-      blocking: ${{ steps.compute.outputs.blocking }}
-      non_blocking: ${{ steps.compute.outputs.non_blocking }}
-      has_non_blocking: ${{ steps.compute.outputs.has_non_blocking }}
+      matrix: ${{ steps.compute.outputs.matrix }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
 
@@ -58,21 +53,11 @@ jobs:
           DRUPAL_VERSIONS: ${{ inputs.drupal_versions }}
         run: |
           matrix=$(.github/scripts/drupal-matrix.sh)
-          blocking=$(jq -c '{include: [.include[] | select(.blocking)]}' <<<"$matrix")
-          non_blocking=$(jq -c '{include: [.include[] | select(.blocking | not)]}' <<<"$matrix")
-          if [ "$(jq '.include | length' <<<"$blocking")" = 0 ]; then
-            echo "::error title=Drupal matrix::No tested Drupal version is inside composer.json's drupal/core-recommended constraint."
-            exit 1
-          fi
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
           {
-            echo "blocking=$blocking"
-            echo "non_blocking=$non_blocking"
-            echo "has_non_blocking=$(jq '.include | length > 0' <<<"$non_blocking")"
-          } >> "$GITHUB_OUTPUT"
-          {
-            echo "| Drupal | PHP | Blocking |"
-            echo "| --- | --- | --- |"
-            jq -r '.include[] | "| \(.drupal) | \(.php) | \(if .blocking then "yes" else "no (\(.reason))" end) |"' <<<"$matrix"
+            echo "| Drupal | PHP |"
+            echo "| --- | --- |"
+            jq -r '.include[] | "| \(.drupal) | \(.php) |"' <<<"$matrix"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
   build:
@@ -81,7 +66,7 @@ jobs:
     timeout-minutes: 30
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(needs.matrix.outputs.blocking) }}
+      matrix: ${{ fromJSON(needs.matrix.outputs.matrix) }}
     name: Drupal ${{ matrix.drupal }} | PHP ${{ matrix.php }}
     services:
       db:
@@ -105,46 +90,6 @@ jobs:
           php: ${{ matrix.php }}
           github-token: ${{ github.token }}
 
-  # Versions the site does not claim to support. A failure here is shown as
-  # failed, with the reason it does not block, and nothing depends on it.
-  compare:
-    needs: matrix
-    if: ${{ needs.matrix.outputs.has_non_blocking == 'true' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    continue-on-error: true
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJSON(needs.matrix.outputs.non_blocking) }}
-    name: Drupal ${{ matrix.drupal }} | PHP ${{ matrix.php }} (non-blocking)
-    services:
-      db:
-        image: mariadb:11
-        env:
-          MARIADB_DATABASE: drupal
-          MARIADB_USER: drupal
-          MARIADB_PASSWORD: drupal
-          MARIADB_ROOT_PASSWORD: root
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="healthcheck.sh --connect --innodb_initialized"
-          --health-interval=5s --health-timeout=5s --health-retries=20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
-      - uses: ./.github/actions/build-site
-        with:
-          drupal: ${{ matrix.drupal }}
-          constraint: ${{ matrix.constraint }}
-          php: ${{ matrix.php }}
-          github-token: ${{ github.token }}
-      - name: Why this does not block
-        if: ${{ failure() }}
-        run: |
-          msg="Drupal ${{ matrix.drupal }} failed, which does not block: ${{ matrix.reason }}."
-          echo "::warning title=Non-blocking Drupal version::$msg"
-          echo "$msg" >> "$GITHUB_STEP_SUMMARY"
-
   # One check with a fixed name. Require this one in branch protection rather
   # than the matrix jobs, whose names change with every Drupal minor.
   result:
@@ -154,7 +99,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: All blocking jobs passed
+      - name: All builds passed
         env:
           MATRIX_RESULT: ${{ needs.matrix.result }}
           BUILD_RESULT: ${{ needs.build.result }}
@@ -164,8 +109,8 @@ jobs:
             echo "::error::The Drupal matrix could not be computed ($MATRIX_RESULT), so nothing was built. See the matrix job."
             exit 1
           fi
-          # "skipped" or "cancelled" also fails: a blocking job that didn't run isn't a pass.
+          # "skipped" or "cancelled" also fails: a build that didn't run isn't a pass.
           if [ "$BUILD_RESULT" != success ]; then
-            echo "::error::A blocking build did not pass ($BUILD_RESULT)."
+            echo "::error::A build did not pass ($BUILD_RESULT)."
             exit 1
           fi
