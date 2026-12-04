@@ -157,7 +157,7 @@
       "drupal/core-recommended": "^11.4",
       "drupal/csvfile_formatter": "1.0.26",
       "drupal/devel": "^5.5",
-      "drupal/facets": "^2.0",
+      "drupal/facets": "3.0.7 as 2.0.99",
       "drupal/field_group": "^4.0",
       "drupal/field_permissions": "^1.5",
       "drupal/filemime": "^2.0",
