@@ -1,4 +1,4 @@
-uuid: 9c22b966-3fbb-4185-a2ec-c8b2d7feddee
+uuid: ec115add-0269-4b67-b66c-149d568ea4ed
 langcode: en
 status: false
 dependencies:
@@ -8,5 +8,6 @@ _core:
   default_config_hash: vlYzr-rp2f9NMp-Qlr4sFjlqRq-90mco5-afLNGwCrU
 id: node.rss
 label: RSS
+description: ''
 targetEntityType: node
 cache: true

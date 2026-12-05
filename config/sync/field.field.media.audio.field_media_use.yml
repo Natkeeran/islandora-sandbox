@@ -1,4 +1,4 @@
-uuid: 7bed601d-bbfd-4fbd-bcba-2687c9519e0a
+uuid: 96125f26-0fd5-40ea-abff-1e97e996a173
 langcode: en
 status: true
 dependencies:
@@ -7,13 +7,13 @@ dependencies:
     - media.type.audio
     - taxonomy.vocabulary.islandora_media_use
 _core:
-  default_config_hash: ZSdgdnlaHn9SQJzAd4ZgJqQ8uCUA3wf4OQNRxaPL4d0
+  default_config_hash: C5NjuB4IRbBnEpI-vmqLBitkXyR5GqMMjt-Zn39VGyk
 id: media.audio.field_media_use
 field_name: field_media_use
 entity_type: media
 bundle: audio
 label: 'Media Use'
-description: 'Defined by Portland Common Data Model: Use Extension https://pcdm.org/2015/05/12/use. ''Original File'' will trigger creation of derivatives.'
+description: "Defined by Portland Common Data Model: Use Extension https://pcdm.org/2015/05/12/use. 'Original File' will trigger creation of derivatives."
 required: false
 translatable: false
 default_value: {  }

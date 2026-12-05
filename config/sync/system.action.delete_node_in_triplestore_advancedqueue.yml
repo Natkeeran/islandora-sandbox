@@ -1,0 +1,13 @@
+uuid: e63482a2-c429-49e6-9a3c-57b256162dc8
+langcode: en
+status: true
+dependencies:
+  module:
+    - triplestore_indexer
+_core:
+  default_config_hash: n5g_uKrr4zlqZuQPIKWV_LcDcngWOlNtjvGR1m4at2Y
+id: delete_node_in_triplestore_advancedqueue
+label: 'Delete node in Triplestore (via Advanced Queue)'
+type: node
+plugin: delete_node_in_triplestore_advancedqueue
+configuration: {  }

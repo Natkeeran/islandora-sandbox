@@ -1,4 +1,4 @@
-uuid: 0cf12fa1-82b2-49f0-b042-95661aceb299
+uuid: a85c28a2-e127-4993-a033-77b9f35ee847
 langcode: en
 status: false
 dependencies:
@@ -8,5 +8,6 @@ _core:
   default_config_hash: fVFfJv_GzBRE-wpRHbfD5a3VjnhbEOXG6lvRd3uaccY
 id: node.search_index
 label: 'Search index'
+description: ''
 targetEntityType: node
 cache: true

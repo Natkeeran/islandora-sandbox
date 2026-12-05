@@ -1,4 +1,4 @@
-uuid: a53d595a-7604-454d-b674-517e4a100a55
+uuid: 96bb4324-59ee-4477-80a5-c840e94b3483
 langcode: en
 status: true
 dependencies: {  }
@@ -8,3 +8,4 @@ name: 'Geographic Location'
 vid: geo_location
 description: 'Geographic area(s) and places to which the records pertain.'
 weight: 0
+new_revision: false
