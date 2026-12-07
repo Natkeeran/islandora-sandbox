@@ -216,7 +216,7 @@
       "library/pdf.js": "2.10.377",
       "library/timeline3": "3.8.18",
       "mglaman/composer-drupal-lenient": "^2.0",
-      "mjordan/islandora_workbench_integration": "1.2.1",
+      "mjordan/islandora_workbench_integration": "1.4.2",
       "vlucas/phpdotenv": "^2.4",
       "webflo/drupal-finder": "^1.3",
       "wikimedia/composer-merge-plugin": "^2.0",
