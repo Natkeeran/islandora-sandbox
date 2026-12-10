@@ -169,7 +169,7 @@
       "drupal/imagemagick": "^5.0",
       "drupal/islandora_mirador": "^3.0",
       "drupal/json_field": "^1.7",
-      "drupal/json_field_processor": "1.0.x-dev@dev",
+      "drupal/json_field_processor": "1.0.0 as 1.0.x-dev",
       "drupal/jsonld": "^3.0",
       "drupal/jwt": "^2.4",
       "drupal/media_file_delete": "^1.3",
