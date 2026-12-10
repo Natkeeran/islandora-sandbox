@@ -1,0 +1,18 @@
+_core:
+  default_config_hash: WbM1rpwL-_L1EtbvU53NxrKdW_QRIYgWZ0CiUMFkIKc
+base_url: 'https://islandora.traefik.me'
+drush_path: /var/www/drupal/vendor/drush/drush/drush
+root_path: /var/www/drupal
+auto-restart-in-cron: 1
+queues:
+  default: default
+  fits: fits
+  ocr_extract_text: ocr_extract_text
+  triplestore: triplestore
+interval: 5
+started_at: 1740606028
+limit-jobs-running: 2
+enforce-limit-jobs-all-queues: 1
+advancedqueue_runner: null
+runner-pid: 2497
+mode: limit

@@ -1,0 +1,48 @@
+uuid: 32a5181a-5e93-4af0-80ad-12a2da552673
+langcode: en
+status: true
+dependencies:
+  config:
+    - core.entity_view_mode.media.service_file_view
+    - field.field.media.video.ableplayer_chapter
+    - field.field.media.video.ableplayer_description
+    - field.field.media.video.ableplayer_poster_image
+    - field.field.media.video.ableplayer_sign_language
+    - field.field.media.video.field_ableplayer_media_caption
+    - field.field.media.video.field_access_terms
+    - field.field.media.video.field_media_file_fits
+    - field.field.media.video.field_media_use
+    - field.field.media.video.field_media_video_file
+    - media.type.video
+  module:
+    - file
+_core:
+  default_config_hash: tPXkitYmf_jHRDzEsuA5dOWrgCasdXaM0XO-mgDFUnk
+id: media.video.service_file_view
+targetEntityType: media
+bundle: video
+mode: service_file_view
+content:
+  field_media_video_file:
+    type: file_default
+    label: above
+    settings:
+      use_description_as_link_text: true
+    third_party_settings: {  }
+    weight: 1
+    region: content
+hidden:
+  ableplayer_chapter: true
+  ableplayer_description: true
+  ableplayer_poster_image: true
+  ableplayer_sign_language: true
+  created: true
+  field_ableplayer_media_caption: true
+  field_access_terms: true
+  field_media_file_fits: true
+  field_media_use: true
+  langcode: true
+  name: true
+  search_api_excerpt: true
+  thumbnail: true
+  uid: true

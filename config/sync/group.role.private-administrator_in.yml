@@ -1,0 +1,15 @@
+uuid: 49bfa892-99f2-430f-b480-a43147e7a97f
+langcode: en
+status: true
+dependencies:
+  config:
+    - group.type.private
+    - user.role.administrator
+id: private-administrator_in
+label: Administrator
+weight: null
+admin: true
+scope: insider
+global_role: administrator
+group_type: private
+permissions: {  }

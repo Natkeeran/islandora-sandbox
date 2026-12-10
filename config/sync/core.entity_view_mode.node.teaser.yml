@@ -1,4 +1,4 @@
-uuid: 4f02a293-cb63-4a18-93ea-5fbb2e250d29
+uuid: 4565fc7d-9cf5-41b6-89bb-45312581e26d
 langcode: en
 status: true
 dependencies:
@@ -8,5 +8,6 @@ _core:
   default_config_hash: Mz9qWr1kUYK0mjRAGDsr5XS6PvtZ24en_7ndt-pyWe4
 id: node.teaser
 label: Teaser
+description: ''
 targetEntityType: node
 cache: true

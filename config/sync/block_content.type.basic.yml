@@ -1,4 +1,4 @@
-uuid: c7a27a34-f006-4f6f-a0ce-2fe4e892909c
+uuid: ac524b46-5168-4018-8cf1-5956d669897c
 langcode: en
 status: true
 dependencies: {  }
@@ -6,5 +6,5 @@ _core:
   default_config_hash: zglzjmYxi0G0ag9MZ02y0LSJOdpWRwJxyP_OvFojFyo
 id: basic
 label: 'Basic block'
-revision: 0
+revision: false
 description: 'A basic block contains a title and a body.'

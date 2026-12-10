@@ -1,4 +1,4 @@
-uuid: aea14b9d-b7eb-4d16-945e-7c106c6d086a
+uuid: 01cf9100-82e9-4a59-9fc2-ae87810e133d
 langcode: en
 status: true
 dependencies: {  }
@@ -8,3 +8,4 @@ name: Subject
 vid: subject
 description: 'Subject matter to which the records pertain, such as topics, events, people, and organizations.'
 weight: 0
+new_revision: false
